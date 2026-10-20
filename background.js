@@ -24,6 +24,14 @@ const DEFAULTS = {
   status: {},
 };
 
+// The github.com content script only needs the feed and reactions. Account, token and reset messages are
+// accepted only from the extension's own pages, so a compromised github.com tab can't read or change them.
+const FROM_GITHUB = new Set(['hello', 'feed', 'liked', 'act', 'seen', 'media', 'readme', 'openReels', 'openFeed']);
+const fromOwnPage = sender => sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL(''));
+
+// Content scripts never read storage directly; keep the token-holding store out of their reach.
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
+
 const get = async keys => {
   const got = await chrome.storage.local.get(keys);
   for (const k of keys) if (got[k] === undefined) got[k] = structuredClone(DEFAULTS[k]);
@@ -266,14 +274,6 @@ const handlers = {
 const SERIAL = new Set(['act', 'seen', 'reset']);
 let queue = Promise.resolve();
 const serial = fn => (queue = queue.then(fn, fn));
-
-// The github.com content script only needs the feed and reactions. Account, token and reset messages are
-// accepted only from the extension's own pages, so a compromised github.com tab can't read or change them.
-const FROM_GITHUB = new Set(['hello', 'feed', 'liked', 'act', 'seen', 'media', 'readme', 'openReels', 'openFeed']);
-const fromOwnPage = sender => sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL(''));
-
-// Content scripts never read storage directly; keep the token-holding store out of their reach.
-chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const h = handlers[msg?.type];
