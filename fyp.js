@@ -36,7 +36,7 @@ async function load() {
   current = await send('settings');
   const s = current.settings;
   $('login').value = s.login;
-  $('token').value = s.token;
+  showToken(s);
   for (const k of ['dashboard', 'mainstream', 'lists', 'english']) $(k).checked = s[k] !== false;
   showProfile(current.profile, current.status);
 }
@@ -56,11 +56,25 @@ $('add-interest').addEventListener('submit', e => {
   save({ interests: [...new Set([...s.interests, t])], muted: s.muted.filter(m => m !== t) });
 });
 
-$('save-account').addEventListener('click', async () => {
+// The saved token is never sent back to this page. An empty box keeps it; pasting a new one replaces it.
+function showToken(s) {
+  $('token').value = '';
+  $('token').placeholder = s.hasToken ? `Saved (…${s.tokenEnd}), paste to replace` : 'github_pat_…';
+  $('remove-token').hidden = !s.hasToken;
+}
+
+async function saveAccount(patch) {
   $('account-status').textContent = 'Rebuilding your profile…';
-  await save({ login: $('login').value.trim(), token: $('token').value.trim() });
+  await save(patch);
+  showToken(current.settings);
   $('account-status').textContent = current.status?.error ? '' : 'Saved.';
+}
+
+$('save-account').addEventListener('click', () => {
+  const token = $('token').value.trim();
+  saveAccount({ login: $('login').value.trim(), ...(token ? { token } : {}) });
 });
+$('remove-token').addEventListener('click', () => saveAccount({ token: '' }));
 
 for (const k of ['dashboard', 'mainstream', 'lists', 'english']) {
   $(k).addEventListener('change', () => save({ [k]: $(k).checked }, { reload: k !== 'dashboard' }));

@@ -219,9 +219,11 @@ const handlers = {
     }
   },
 
+  // The token never leaves the service worker once saved: pages get only whether one is set and its last 4 characters.
   async settings() {
     const { settings, profile, adj, status } = await get(['settings', 'profile', 'adj', 'status']);
-    return { settings, profile: summary(profile, settings, adj), status };
+    const { token, ...rest } = settings;
+    return { settings: { ...rest, hasToken: !!token, tokenEnd: token ? token.slice(-4) : '' }, profile: summary(profile, settings, adj), status };
   },
 
   async saveSettings({ patch }) {
@@ -265,9 +267,18 @@ const SERIAL = new Set(['act', 'seen', 'reset']);
 let queue = Promise.resolve();
 const serial = fn => (queue = queue.then(fn, fn));
 
+// The github.com content script only needs the feed and reactions. Account, token and reset messages are
+// accepted only from the extension's own pages, so a compromised github.com tab can't read or change them.
+const FROM_GITHUB = new Set(['hello', 'feed', 'liked', 'act', 'seen', 'media', 'readme', 'openReels', 'openFeed']);
+const fromOwnPage = sender => sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL(''));
+
+// Content scripts never read storage directly; keep the token-holding store out of their reach.
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const h = handlers[msg?.type];
   if (!h) return;
+  if (!fromOwnPage(sender) && !FROM_GITHUB.has(msg.type)) { reply({ error: 'Not allowed from this page' }); return; }
   const run = () => h(msg, sender);
   (SERIAL.has(msg.type) ? serial(run) : run()).then(reply, e => reply({ error: String(e?.message || e) }));
   return true;
