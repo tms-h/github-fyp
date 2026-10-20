@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For You Reels</title>
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="fyp.css">
+  <link rel="stylesheet" href="reels.css">
+</head>
+<body>
+  <header class="r-top">
+    <a class="r-brand" href="fyp.html"><img src="icons/icon-32.png" width="22" height="22" alt=""> For You</a>
+    <div class="r-top-right">
+      <span class="r-count" id="count" title="Repos discovered today"></span>
+      <a class="r-pill" href="fyp.html">Grid &amp; tune</a>
+    </div>
+  </header>
+
+  <main id="reels" class="r-feed" tabindex="-1"></main>
+
+  <div class="r-keys" id="keys">
+    <kbd>↑</kbd><kbd>↓</kbd> scroll · <kbd>←</kbd><kbd>→</kbd> photos · <kbd>L</kbd> like · <kbd>S</kbd> star · <kbd>N</kbd> not for me · <kbd>R</kbd> readme · <kbd>O</kbd> open
+  </div>
+
+  <aside class="r-sheet" id="sheet" aria-hidden="true">
+    <div class="r-sheet-head">
+      <a id="sheet-title" target="_blank" rel="noopener"></a>
+      <button type="button" class="r-sheet-close" id="sheet-close" aria-label="Close README">×</button>
+    </div>
+    <div class="r-sheet-body" id="sheet-body"></div>
+  </aside>
+
+  <div class="r-toast" id="toast" hidden></div>
+
+  <script src="ui.js"></script>
+  <script src="reels.js"></script>
+</body>
+</html>

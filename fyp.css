@@ -1,0 +1,105 @@
+/* Standalone page: define the Primer variables that ui.css reads on github.com. */
+:root {
+  color-scheme: light dark;
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #59636e;
+  --fgColor-accent: #0969da;
+  --fgColor-done: #8250df;
+  --fgColor-success: #1a7f37;
+  --fgColor-attention: #9a6700;
+  --fgColor-severe: #bc4c00;
+  --bgColor-default: #ffffff;
+  --bgColor-muted: #f6f8fa;
+  --bgColor-inset: #f6f8fa;
+  --bgColor-accent-muted: #ddf4ff;
+  --bgColor-done-muted: #fbefff;
+  --bgColor-success-muted: #dafbe1;
+  --bgColor-attention-muted: #fff8c5;
+  --borderColor-default: #d1d9e0;
+  --borderColor-muted: #d1d9e0b3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fgColor-default: #f0f6fc;
+    --fgColor-muted: #9198a1;
+    --fgColor-accent: #4493f8;
+    --fgColor-done: #ab7df8;
+    --fgColor-success: #3fb950;
+    --fgColor-attention: #d29922;
+    --fgColor-severe: #db6d28;
+    --bgColor-default: #0d1117;
+    --bgColor-muted: #151b23;
+    --bgColor-inset: #010409;
+    --bgColor-accent-muted: #388bfd1a;
+    --bgColor-done-muted: #ab7df826;
+    --bgColor-success-muted: #2ea04326;
+    --bgColor-attention-muted: #bb800926;
+    --borderColor-default: #3d444d;
+    --borderColor-muted: #3d444db3;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bgColor-default);
+  color: var(--fgColor-default);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+a { color: var(--fgColor-accent); }
+
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 24px; background: var(--bgColor-inset); border-bottom: 1px solid var(--borderColor-default);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--fgColor-default); text-decoration: none; font-size: 16px; }
+.top-link { font-size: 13px; color: var(--fgColor-muted); text-decoration: none; }
+.top-link:hover { color: var(--fgColor-accent); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 760px) 320px; gap: 32px; justify-content: center; padding: 24px; }
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .side { order: -1; }
+}
+
+.side { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+.box { border: 1px solid var(--borderColor-default); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.box h2 { font-size: 14px; margin: 0; }
+.box h3 { font-size: 12px; margin: 6px 0 0; color: var(--fgColor-muted); font-weight: 600; }
+.hint { color: var(--fgColor-muted); font-size: 12px; margin: 0; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; }
+label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
+input:not([type=checkbox]) {
+  font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; width: 100%;
+  border: 1px solid var(--borderColor-default); background: var(--bgColor-inset); color: var(--fgColor-default);
+}
+input:focus-visible { outline: 2px solid var(--fgColor-accent); outline-offset: -1px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row input { flex: 1; min-width: 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 2px; font-size: 12px; line-height: 22px; padding: 0 2px 0 10px;
+  border-radius: 999px; background: var(--bgColor-accent-muted); color: var(--fgColor-accent);
+}
+.chip a { color: inherit; text-decoration: none; }
+.chip.is-pinned { box-shadow: 0 0 0 1px var(--fgColor-accent) inset; }
+.chip.is-muted { background: var(--bgColor-muted); color: var(--fgColor-muted); text-decoration: line-through; }
+.chip button {
+  appearance: none; border: 0; background: none; color: inherit; cursor: pointer; font: inherit;
+  width: 20px; height: 20px; border-radius: 50%; line-height: 1; opacity: .7;
+}
+.chip button:hover { opacity: 1; background: var(--borderColor-muted); }
+
+/* Minimal README styling for the standalone page (github.com supplies its own .markdown-body). */
+.markdown-body { line-height: 1.6; overflow-wrap: break-word; }
+.markdown-body h1, .markdown-body h2 { border-bottom: 1px solid var(--borderColor-muted); padding-bottom: .3em; }
+.markdown-body h1 { font-size: 1.6em; } .markdown-body h2 { font-size: 1.3em; } .markdown-body h3 { font-size: 1.1em; }
+.markdown-body pre { background: var(--bgColor-muted); padding: 12px; border-radius: 6px; overflow: auto; font-size: 12px; }
+.markdown-body code { background: var(--bgColor-muted); padding: .15em .35em; border-radius: 4px; font-size: 85%; }
+.markdown-body pre code { background: none; padding: 0; }
+.markdown-body table { border-collapse: collapse; display: block; overflow: auto; }
+.markdown-body td, .markdown-body th { border: 1px solid var(--borderColor-default); padding: 4px 10px; }
+.markdown-body blockquote { margin: 0; padding: 0 1em; color: var(--fgColor-muted); border-left: 3px solid var(--borderColor-default); }
+.markdown-body p[align=center], .markdown-body div[align=center], .markdown-body h1[align=center] { text-align: center; }
+.markdown-body .anchor, .markdown-body .octicon-link { display: none; }
