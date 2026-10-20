@@ -1,3 +1,7 @@
+/* `hidden` must win over the display rules below (.fyp-btn is inline-flex, etc.). Scoped to our own
+   sections because this file is also injected into github.com. */
+.fyp [hidden], .fyp[hidden] { display: none !important; }
+
 /* Uses GitHub's Primer variables so it follows the site's theme; fyp.css defines them for the standalone page. */
 .fyp {
   --fyp-fg: var(--fgColor-default, #1f2328);
@@ -140,7 +144,6 @@ html.fyp-sb-closed aside.feed-left-sidebar + * { width: 100% !important; max-wid
   overflow: hidden; cursor: pointer; background: var(--fyp-bg-muted); border-radius: var(--fyp-radius) var(--fyp-radius) 0 0;
   border-bottom: 1px solid var(--fyp-border-muted);
 }
-.fyp-thumb[hidden] { display: none; }
 .fyp-thumb-bg { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(.55) saturate(1.2); }
 .fyp-thumb-fg { position: relative; width: 100%; height: 100%; object-fit: contain; transition: transform .3s ease; }
 .fyp-thumb:hover .fyp-thumb-fg { transform: scale(1.03); }
