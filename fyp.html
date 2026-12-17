@@ -63,9 +63,13 @@
           Without a token GitHub allows ~60 requests/hour, so the feed is smaller.
           <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>
           with <b>Public repositories</b> access. Add the <b>Starring</b> account permission (read &amp; write) if you want the Star button to work in-place.
-          The token is stored only in this browser.
+          The token is stored only in this browser's local extension storage (not synced), is sent only to api.github.com,
+          and is never shown again after saving.
         </p>
-        <button class="fyp-btn" id="save-account">Save</button>
+        <div class="row">
+          <button class="fyp-btn" id="save-account">Save</button>
+          <button class="fyp-btn" id="remove-token" type="button" hidden>Remove token</button>
+        </div>
         <span class="hint" id="account-status"></span>
       </section>
 
