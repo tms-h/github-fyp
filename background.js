@@ -5,12 +5,10 @@ const PROFILE_TTL = 24 * HOUR;
 const POOL_TTL = 4 * HOUR;
 const SEEN_COOLDOWN = 30 * 60e3;
 
-// Seeded into interests once (tracked by settings.seeded), so removing one in the tune panel sticks.
-const STARTER_INTERESTS = [
-  'hft', 'high-frequency-trading', 'low-latency', 'cpp', 'ocaml', 'optiver',
-  'productivity', 'tooling', 'developer-tools', 'omarchy', 'hyprland', 'archlinux', 'arch-linux', 'linux',
-  'terminal', 'cli', 'tui', 'neovim', 'dotfiles',
-];
+// Interests seeded once into a new install (tracked by settings.seeded), so removing one in the tune panel sticks.
+// Empty on purpose: the profile comes from the user's own stars, repos and follows, and anything else is
+// added from the tune page. A hard-coded list here pins someone else's taste on every new install.
+const STARTER_INTERESTS = [];
 
 const DEFAULTS = {
   settings: { token: '', login: '', interests: [], muted: [], mainstream: false, lists: false, english: true, dashboard: true },
@@ -33,34 +31,50 @@ const get = async keys => {
 const set = obj => chrome.storage.local.set(obj);
 
 let building = null;
+let followUp = null;
 
 // Rebuild profile and/or candidate pool when stale. Single-flight so the dashboard and feed page share one build.
-function refresh({ force = false, topUp = false } = {}) {
-  building ||= (async () => {
-    const { settings, profile, pool, poolAt, adj } = await get(['settings', 'profile', 'pool', 'poolAt', 'adj']);
-    const client = E.makeClient(settings.token);
-    const status = { at: Date.now() };
-    let prof = profile;
-    try {
-      if (force || !prof || prof.login !== (settings.login || null) || Date.now() - prof.builtAt > PROFILE_TTL) {
-        prof = await E.buildProfile(client, settings.login);
-        await set({ profile: prof });
-      }
-      if (force || topUp || !pool.length || Date.now() - poolAt > POOL_TTL) {
-        const d = await E.discover(client, prof, settings, adj);
-        await set({ pool: E.mergePool(pool, d.repos), poolAt: Date.now() });
-        if (d.rateLimited) status.rateLimited = d.rateLimited;
-        if (d.errors.length) status.error = d.errors[0];
-      }
-      await rerank();
-    } catch (e) {
-      if (e instanceof E.RateLimitError) status.rateLimited = e.reset;
-      else status.error = e.status === 404 ? `GitHub user "${settings.login}" not found` : e.status === 401 ? 'That token was rejected by GitHub' : e.message;
+// A build reads its inputs (login, token, interests) when it starts, so a running build only answers plain
+// staleness checks. A forced or top-up request that arrives mid-build may carry newer inputs, so it runs once
+// more after the current build instead of being answered by it (requests that pile up meanwhile share that run).
+function refresh(opts = {}) {
+  if (!building) {
+    building = build(opts).finally(() => { building = null; });
+    return building;
+  }
+  if (!opts.force && !opts.topUp) return building;
+  if (!followUp) {
+    const o = { force: false, topUp: false };
+    followUp = { o, run: building.then(() => { followUp = null; return refresh(o); }) };
+  }
+  followUp.o.force ||= !!opts.force;
+  followUp.o.topUp ||= !!opts.topUp;
+  return followUp.run;
+}
+
+async function build({ force = false, topUp = false }) {
+  const { settings, profile, pool, poolAt, adj } = await get(['settings', 'profile', 'pool', 'poolAt', 'adj']);
+  const client = E.makeClient(settings.token);
+  const status = { at: Date.now() };
+  let prof = profile;
+  try {
+    if (force || !prof || prof.login !== (settings.login || null) || Date.now() - prof.builtAt > PROFILE_TTL) {
+      prof = await E.buildProfile(client, settings.login);
+      await set({ profile: prof });
     }
-    status.rate = client.rate;
-    await set({ status });
-  })().finally(() => { building = null; });
-  return building;
+    if (force || topUp || !pool.length || Date.now() - poolAt > POOL_TTL) {
+      const d = await E.discover(client, prof, settings, adj);
+      await set({ pool: E.mergePool(pool, d.repos), poolAt: Date.now() });
+      if (d.rateLimited) status.rateLimited = d.rateLimited;
+      if (d.errors.length) status.error = d.errors[0];
+    }
+    await rerank();
+  } catch (e) {
+    if (e instanceof E.RateLimitError) status.rateLimited = e.reset;
+    else status.error = e.status === 404 ? `GitHub user "${settings.login}" not found` : e.status === 401 ? 'That token was rejected by GitHub' : e.message;
+  }
+  status.rate = client.rate;
+  await set({ status });
 }
 
 async function rerank() {
@@ -225,12 +239,10 @@ const handlers = {
   },
 
   async saveSettings({ patch }) {
-    const { settings } = await get(['settings']);
-    const next = { ...settings, ...patch };
-    await set({ settings: next });
+    await updateSettings(s => ({ ...s, ...patch }));
     const rebuild = 'token' in patch || 'login' in patch;
     if (rebuild) { await set({ profile: null, poolAt: 0 }); await refresh({ force: true }); }
-    else if ('interests' in patch) { await set({ poolAt: 0 }); await refresh(); }
+    else if ('interests' in patch) await refresh({ topUp: true }); // new interests need their own searches now
     else await rerank();
     return handlers.settings();
   },
@@ -246,12 +258,14 @@ const handlers = {
     return { ok: true };
   },
 
-  async hello({ login }, sender) {
-    const { settings } = await get(['settings']);
-    if (login && !settings.login) {
-      await set({ settings: { ...settings, login } });
-      refresh({ force: true });
-    }
+  async hello({ login }) {
+    let adopted = false;
+    const settings = await updateSettings(s => {
+      if (!login || s.login) return s;
+      adopted = true;
+      return { ...s, login };
+    });
+    if (adopted) refresh({ force: true });
     return { dashboard: settings.dashboard };
   },
 
@@ -265,6 +279,15 @@ const SERIAL = new Set(['act', 'seen', 'reset']);
 let queue = Promise.resolve();
 const serial = fn => (queue = queue.then(fn, fn));
 
+// Every settings write is a read-modify-write of one object, so they share the same queue: otherwise the
+// install seeding, the login picked up from github.com and a save from the tune page can overwrite each other.
+const updateSettings = fn => serial(async () => {
+  const { settings } = await get(['settings']);
+  const next = fn(settings);
+  if (next !== settings) await set({ settings: next });
+  return next;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const h = handlers[msg?.type];
   if (!h) return;
@@ -276,10 +299,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.action.onClicked.addListener(() => handlers.openReels());
 
 async function seedInterests() {
-  const { settings } = await get(['settings']);
-  if (settings.seeded) return;
-  const interests = [...new Set([...settings.interests, ...STARTER_INTERESTS])].filter(t => !settings.muted.includes(t));
-  await set({ settings: { ...settings, interests, seeded: true }, poolAt: 0 });
+  await updateSettings(s => {
+    if (s.seeded) return s;
+    const interests = [...new Set([...s.interests, ...STARTER_INTERESTS])].filter(t => !s.muted.includes(t));
+    return { ...s, interests, seeded: true };
+  });
 }
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
